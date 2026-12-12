@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="windows-1252">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tube Status</title>
+<style>
+  body { margin:0; padding:8px; background:transparent; color:#fff;
+         font-family:Arial,sans-serif; font-size:18px; }
+  .row { display:flex; justify-content:space-between; padding:4px 10px;
+         margin-bottom:3px; border-radius:4px; background:rgba(0,0,0,.45);
+         border-left:8px solid var(--c,#888); }
+  .bad { color:#ffb347; font-weight:bold; }
+</style>
+</head>
+<body>
+<div id="list">Loading…</div>
+<script>
+const colours = {
+  bakerloo:"#B36305", central:"#E32017", circle:"#FFD300",
+  district:"#00782A", "hammersmith-city":"#F3A9BB", jubilee:"#A0A5A9",
+  metropolitan:"#9B0056", northern:"#000000", piccadilly:"#003688",
+  victoria:"#0098D4", "waterloo-city":"#95CDBA", elizabeth:"#6950a1"
+};
+async function load() {
+  try {
+    const r = await fetch("https://api.tfl.gov.uk/Line/Mode/tube,elizabeth-line/Status");
+    const data = await r.json();
+    document.getElementById("list").innerHTML = data.map(l => {
+      const s = l.lineStatuses[0].statusSeverityDescription;
+      const cls = s === "Good Service" ? "" : "bad";
+      return `<div class="row" style="--c:${colours[l.id]||'#888'}">
+                <span>${l.name}</span><span class="${cls}">${s}</span></div>`;
+    }).join("");
+  } catch (e) {
+    document.getElementById("list").textContent = "Status unavailable";
+  }
+}
+load();
+setInterval(load, 120000);
+</script>
+</body>
+</html>
