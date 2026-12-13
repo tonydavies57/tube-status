@@ -1,0 +1,55 @@
+ï»¿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Championship</title>
+<style>
+  body { margin:0; padding:8px; background:transparent; color:#fff;
+         font-family:Arial,sans-serif; font-size:16px; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:right; color:#aaa; font-weight:normal; padding:2px 6px; }
+  td { text-align:right; padding:3px 6px; }
+  th:nth-child(2), td:nth-child(2) { text-align:left; width:100%; }
+  tr.row { background:rgba(0,0,0,.45); }
+  tr.promo td:first-child { border-left:6px solid #00a651; }
+  tr.playoff td:first-child { border-left:6px solid #4a90e2; }
+  tr.rel td:first-child { border-left:6px solid #e32017; }
+  tr.me { font-weight:bold; color:#ffb347; }
+  td:last-child { font-weight:bold; }
+</style>
+</head>
+<body>
+<table>
+  <thead><tr><th>#</th><th>Team</th><th>P</th><th>GD</th><th>Pts</th></tr></thead>
+  <tbody id="t"><tr><td colspan="5">Loading…</td></tr></tbody>
+</table>
+<script>
+const TOKEN = "a7160836592f4bd8a57e59ebedd3faec";
+const MY_TEAM = "West Ham";   // highlighted; change or set to "" for none
+
+async function load() {
+  try {
+    const r = await fetch("https://api.football-data.org/v4/competitions/ELC/standings",
+                          { headers: { "X-Auth-Token": TOKEN } });
+    const data = await r.json();
+    const rows = data.standings[0].table;
+    document.getElementById("t").innerHTML = rows.map(x => {
+      let cls = "row";
+      if (x.position <= 2) cls += " promo";
+      else if (x.position <= 6) cls += " playoff";
+      else if (x.position >= 22) cls += " rel";
+      if (MY_TEAM && x.team.name.includes(MY_TEAM)) cls += " me";
+      const gd = x.goalDifference > 0 ? "+" + x.goalDifference : x.goalDifference;
+      return `<tr class="${cls}"><td>${x.position}</td><td>${x.team.shortName || x.team.name}</td>
+              <td>${x.playedGames}</td><td>${gd}</td><td>${x.points}</td></tr>`;
+    }).join("");
+  } catch (e) {
+    document.getElementById("t").innerHTML = '<tr><td colspan="5">Table unavailable</td></tr>';
+  }
+}
+load();
+setInterval(load, 30 * 60 * 1000);
+</script>
+</body>
+</html>
