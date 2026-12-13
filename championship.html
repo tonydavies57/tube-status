@@ -1,4 +1,4 @@
-ï»¿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -22,30 +22,43 @@
 <body>
 <table>
   <thead><tr><th>#</th><th>Team</th><th>P</th><th>GD</th><th>Pts</th></tr></thead>
-  <tbody id="t"><tr><td colspan="5">Loading…</td></tr></tbody>
+  <tbody id="t"><tr><td colspan="5">Loading...</td></tr></tbody>
 </table>
 <script>
-const TOKEN = "a7160836592f4bd8a57e59ebedd3faec";
-const MY_TEAM = "West Ham";   // highlighted; change or set to "" for none
+const URL = "https://site.api.espn.com/apis/v2/sports/soccer/eng.2/standings";
+const MY_TEAM = "West Ham";   // highlighted; set to "" for none
+
+function stat(entry, name) {
+  const s = (entry.stats || []).find(x => x.name === name);
+  return s ? s.value : null;
+}
 
 async function load() {
+  const body = document.getElementById("t");
   try {
-    const r = await fetch("https://api.football-data.org/v4/competitions/ELC/standings",
-                          { headers: { "X-Auth-Token": TOKEN } });
-    const data = await r.json();
-    const rows = data.standings[0].table;
-    document.getElementById("t").innerHTML = rows.map(x => {
+    const data = await (await fetch(URL)).json();
+    const entries = data.children[0].standings.entries;
+    const rows = entries.map((e, i) => ({
+      pos: stat(e, "rank") || i + 1,
+      name: e.team.shortDisplayName || e.team.displayName,
+      full: e.team.displayName,
+      p: stat(e, "gamesPlayed"),
+      gd: stat(e, "pointDifferential"),
+      pts: stat(e, "points")
+    })).sort((a, b) => a.pos - b.pos);
+
+    body.innerHTML = rows.map(x => {
       let cls = "row";
-      if (x.position <= 2) cls += " promo";
-      else if (x.position <= 6) cls += " playoff";
-      else if (x.position >= 22) cls += " rel";
-      if (MY_TEAM && x.team.name.includes(MY_TEAM)) cls += " me";
-      const gd = x.goalDifference > 0 ? "+" + x.goalDifference : x.goalDifference;
-      return `<tr class="${cls}"><td>${x.position}</td><td>${x.team.shortName || x.team.name}</td>
-              <td>${x.playedGames}</td><td>${gd}</td><td>${x.points}</td></tr>`;
+      if (x.pos <= 2) cls += " promo";
+      else if (x.pos <= 6) cls += " playoff";
+      else if (x.pos >= 22) cls += " rel";
+      if (MY_TEAM && x.full.includes(MY_TEAM)) cls += " me";
+      const gd = x.gd > 0 ? "+" + x.gd : x.gd;
+      return "<tr class='" + cls + "'><td>" + x.pos + "</td><td>" + x.name +
+             "</td><td>" + x.p + "</td><td>" + gd + "</td><td>" + x.pts + "</td></tr>";
     }).join("");
-  } catch (e) {
-    document.getElementById("t").innerHTML = '<tr><td colspan="5">Table unavailable</td></tr>';
+  } catch (err) {
+    body.innerHTML = "<tr><td colspan='5'>Table unavailable</td></tr>";
   }
 }
 load();
