@@ -14,7 +14,7 @@
 </style>
 </head>
 <body>
-<div id="wrap">Loading…</div>
+<div id="wrap">Loadingâ€¦</div>
 <script>
 const API = "https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=1";
 
@@ -39,7 +39,8 @@ async function load() {
     b.textContent = plain(e.title);
     const s = document.createElement("small");
     const credit = plain(e.credit);
-    s.textContent = " " + e.date + (credit ? " · " + credit : "");
+   
+    s.textContent = " " + e.date + (credit ? " \u00B7 " + credit : "");
     cap.append(b, s);
     wrap.append(img, cap);
   } catch (err) {
